@@ -1,0 +1,25 @@
+# Excluir el directorio target/ del contexto de build.
+# Maven lo reconstruye dentro del contenedor; si se incluyera,
+# se enviaría un JAR potencialmente desactualizado a Docker.
+target/
+
+# IDEs
+.idea/
+.vscode/
+*.iml
+
+# Git
+.git/
+.gitignore
+
+# Documentación (no necesaria en la imagen)
+README.md
+*.md
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs locales
+*.log
+logs/

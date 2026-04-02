@@ -1,0 +1,62 @@
+services:
+
+  # ----------------------------------------------------------------
+  # Sistema Integral Universitario — Monolito Modular
+  # Base de datos H2 en memoria (embebida): no requiere servicio
+  # de BD externo. Si en el futuro se migra a PostgreSQL, se agrega
+  # el servicio 'db' y se actualiza application.yml.
+  # ----------------------------------------------------------------
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: run
+    image: sistema-universitario:latest
+    container_name: sistema-universitario
+    ports:
+      - "8080:8080"
+    environment:
+      # Override de propiedades Spring Boot via variables de entorno.
+      # Útil para configurar sin reconstruir la imagen.
+      SPRING_APPLICATION_NAME: sistema-integral-universitario
+      SPRING_JPA_SHOW_SQL: "false"
+      # H2 en memoria: la BD vive dentro del contenedor, se reinicia con él.
+      SPRING_DATASOURCE_URL: jdbc:h2:mem:universidaddb;DB_CLOSE_DELAY=-1
+      SPRING_H2_CONSOLE_ENABLED: "true"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/api/estudiantes || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+
+# ================================================================
+# NOTA PARA MIGRACIÓN FUTURA A POSTGRESQL
+# ================================================================
+# Cuando el proyecto crezca y H2 en memoria no sea suficiente,
+# agregar este servicio y actualizar las variables de entorno de 'app':
+#
+#  db:
+#    image: postgres:16-alpine
+#    container_name: universidad-db
+#    environment:
+#      POSTGRES_DB: universidaddb
+#      POSTGRES_USER: universidad
+#      POSTGRES_PASSWORD: universidad_pass
+#    ports:
+#      - "5432:5432"
+#    volumes:
+#      - postgres_data:/var/lib/postgresql/data
+#
+# Y en 'app' cambiar:
+#   SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/universidaddb
+#   SPRING_DATASOURCE_USERNAME: universidad
+#   SPRING_DATASOURCE_PASSWORD: universidad_pass
+#   SPRING_JPA_DATABASE_PLATFORM: org.hibernate.dialect.PostgreSQLDialect
+#   depends_on:
+#     db:
+#       condition: service_healthy
+#
+# volumes:
+#   postgres_data:
